@@ -7,6 +7,7 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "init-db": "node src/config/initDb.js",
+    "setup-hr-accounts": "node src/config/setupHrAccounts.js",
     "build": "node src/config/initDb.js"
   },
   "keywords": [

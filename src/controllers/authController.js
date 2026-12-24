@@ -7,7 +7,7 @@ exports.login = async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    if (!username || !password) {
+    if (typeof username !== 'string' || !username.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({
         success: false,
         message: 'Username and password are required',
@@ -15,7 +15,7 @@ exports.login = async (req, res) => {
     }
 
     const result = await db.query(
-      'SELECT id, username, email, full_name, role, password_hash FROM users WHERE username = ? OR email = ?',
+      'SELECT id, username, email, full_name, role, password_hash, is_active, session_version FROM users WHERE username = ? OR email = ?',
       [username.trim(), username.trim()]
     );
 
@@ -29,7 +29,7 @@ exports.login = async (req, res) => {
     const user = result.rows[0];
     const isMatch = await bcrypt.compare(password, user.password_hash);
 
-    if (!isMatch) {
+    if (!isMatch || !user.is_active) {
       return res.status(401).json({
         success: false,
         message: 'Invalid username or password',
@@ -40,12 +40,9 @@ exports.login = async (req, res) => {
     const token = jwt.sign(
       {
         id: user.id,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-        fullName: user.full_name,
+        sessionVersion: user.session_version,
       },
-      process.env.JWT_SECRET || 'naki_group_secret_jwt_token_2026_xyz',
+      process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
 

@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const bcrypt = require('bcryptjs');
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
@@ -29,7 +28,7 @@ async function initDatabase() {
     const sql = fs.readFileSync(schemaPath, 'utf-8');
 
     // Split by semicolons and execute each statement
-    const statements = sql
+    const statements = sql.replace(/^\s*--[^\r\n]*/gm, '')
       .split(';')
       .map(s => s.trim())
       .filter(s => s.length > 0 && !s.startsWith('--'));
@@ -45,18 +44,6 @@ async function initDatabase() {
       }
     }
     console.log('✅ Tables created successfully (users, jobs, applications)');
-
-    // Check if HR user exists, if not create default admin
-    const [userCheck] = await connection.query('SELECT id FROM users WHERE username = ?', ['admin']);
-    if (userCheck.length === 0) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
-      await connection.query(
-        `INSERT INTO users (username, email, password_hash, full_name, role)
-         VALUES (?, ?, ?, ?, ?)`,
-        ['admin', 'hr@nakigroup.com', hashedPassword, 'Naki HR Manager', 'admin']
-      );
-      console.log('👤 Default HR user created: username="admin", password="admin123"');
-    }
 
     // Check if any jobs exist, if not seed initial jobs
     const [jobCheck] = await connection.query('SELECT COUNT(*) AS count FROM jobs');

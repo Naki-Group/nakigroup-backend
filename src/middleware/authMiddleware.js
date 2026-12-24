@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
+const db = require('../config/db');
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -12,17 +13,37 @@ function requireAuth(req, res, next) {
 
   const token = authHeader.split(' ')[1];
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'naki_group_secret_jwt_token_2026_xyz');
-    req.user = decoded;
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
   } catch (err) {
     return res.status(403).json({
       success: false,
       message: 'Invalid or expired token. Please log in again.',
     });
   }
+
+  try {
+    const { rows: [user] } = await db.query(
+      'SELECT id, username, email, full_name, role, is_active, session_version, created_at FROM users WHERE id = ?',
+      [decoded.id]
+    );
+    if (!user || !user.is_active || decoded.sessionVersion !== user.session_version) {
+      return res.status(401).json({ success: false, message: 'Session ended. Please sign in again.' });
+    }
+    req.user = user;
+    next();
+  } catch (err) {
+    next(err);
+  }
 }
 
-module.exports = { requireAuth };
+function requireSuperAdmin(req, res, next) {
+  if (req.user.role !== 'super_admin') {
+    return res.status(403).json({ success: false, message: 'Super Admin access required.' });
+  }
+  next();
+}
+
+module.exports = { requireAuth, requireSuperAdmin };
 

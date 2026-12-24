@@ -58,7 +58,7 @@ DB_PORT=5432
 DB_NAME=naki_db
 DB_USER=postgres
 DB_PASSWORD=your_postgres_password_here
-JWT_SECRET=naki_group_secret_jwt_token_2026_xyz
+JWT_SECRET=replace_with_a_private_random_secret
 ```
 
 > **ចំណាំ៖** មុននឹង Run ជំហានទី ៤ សូមប្រាកដថាប្រូបានបង្កើត Database ឈ្មោះ `naki_db` នៅក្នុង PostgreSQL (pgAdmin ឬ psql) រួចហើយ៖
@@ -71,9 +71,27 @@ JWT_SECRET=naki_group_secret_jwt_token_2026_xyz
 npm run init-db
 ```
 ពាក្យបញ្ជានេះនឹងបង្កើត៖
-- Table `users` + បង្កើតគណនី HR លំនាំដើម៖ Username: `admin` | Password: `admin123`
+- Table `users` សម្រាប់គណនី Super Admin និង HR
 - Table `jobs` + បញ្ចូលការងារគំរូចំនួន ៣
 - Table `applications`
+
+### បង្កើត Super Admin សម្រាប់ HR Recruitment Portal
+
+សម្រាប់ website ដែល host រួច ប្រើ database MySQL ដដែល។ កុំរត់ `init-db` លើ production។ ដាក់ backend ថ្មីលើ host រួចកំណត់ environment variables ខាងក្រោមក្នុង session សម្រាប់ setup និងរក្សា `JWT_SECRET` ឯកជនក្នុង environment របស់ app។ ប្រើ secret ចៃដន្យយ៉ាងតិច 32 bytes។
+
+- `SUPER_ADMIN_USERNAME` និង `SUPER_ADMIN_EMAIL` ដែលដាច់ពីគណនី HR ដែលមានស្រាប់
+- `SUPER_ADMIN_FULL_NAME`
+- `SUPER_ADMIN_PASSWORD` យ៉ាងតិច 12 តួអក្សរ និងមិនលើស 72 bytes
+
+រត់ពីថត `backend` មុនពេល restart backend ថ្មី៖
+
+```bash
+npm run setup-hr-accounts
+```
+
+ពាក្យបញ្ជានេះបន្ថែម columns សម្រាប់ស្ថានភាព និង session ដោយរក្សាគណនីចាស់ រួចបង្កើត Super Admin។ វាមិនសរសេរជាន់គណនីដែលមាន username ឬ email ដូចគ្នាទេ។ លុប `SUPER_ADMIN_PASSWORD` ចេញពី setup environment ក្រោយរត់ជោគជ័យ។ Restart backend រួចដាក់ `frontend/admin.html` ថ្មីលើ host។
+
+ចូលតាម Portal ដដែល ហើយបើក tab **HR Accounts**។ គណនីដែលមាន role `admin` ឬ `hr` នឹងបង្ហាញនៅទីនោះ។ ប្រសិនបើគណនី HR ចាស់នៅប្រើ password លំនាំដើម សូម reset មុនបន្តប្រើ។ ក្រោយ upgrade អ្នកប្រើដែល sign in រួចត្រូវ sign in ម្តងទៀត។
 
 ### ជំហានទី ៥៖ បើកដំណើរការ Server (Development Mode)
 ```bash

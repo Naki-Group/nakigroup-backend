@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 const db = require('./config/db');
 
 // Import routes
@@ -19,9 +18,6 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Serve uploads
-app.use(['/api/uploads', '/uploads'], express.static(path.join(__dirname, 'uploads')));
 
 // Root & Health Check Endpoints (handles both / and /api due to cPanel Passenger path rewriting)
 const healthHandler = async (req, res) => {
