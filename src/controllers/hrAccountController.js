@@ -19,17 +19,44 @@ exports.create = async (req, res, next) => {
   let account;
   try {
     account = readAccountDetails(req.body);
+    validatePassword(req.body.password);
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
   }
 
   try {
-    const hash = await bcrypt.hash(account.password, 12);
+    const hash = await bcrypt.hash(req.body.password, 12);
     await db.query(
       "INSERT INTO users (username, email, full_name, password_hash, role) VALUES (?, ?, ?, ?, 'hr')",
       [account.username, account.email, account.fullName, hash]
     );
     res.status(201).json({ success: true, message: 'HR account created.' });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ success: false, message: 'Username or email already exists.' });
+    }
+    next(err);
+  }
+};
+
+exports.updateDetails = async (req, res, next) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid account.' });
+  }
+  let account;
+  try {
+    account = readAccountDetails(req.body);
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+
+  try {
+    const { rows } = await db.query(
+      `UPDATE users SET username = ?, email = ?, full_name = ? WHERE id = ? AND ${hrRoles}`,
+      [account.username, account.email, account.fullName, Number(req.params.id)]
+    );
+    if (!rows.affectedRows) return accountNotFound(res);
+    res.json({ success: true, message: 'HR account updated.' });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ success: false, message: 'Username or email already exists.' });

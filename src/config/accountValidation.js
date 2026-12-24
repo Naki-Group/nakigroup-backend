@@ -1,9 +1,8 @@
-function readAccountDetails({ username, email, fullName, password }) {
+function readAccountDetails({ username, email, fullName }) {
   const details = {
     username: typeof username === 'string' ? username.trim() : '',
     email: typeof email === 'string' ? email.trim().toLowerCase() : '',
     fullName: typeof fullName === 'string' ? fullName.trim() : '',
-    password,
   };
   if (!/^[a-zA-Z0-9._-]{3,50}$/.test(details.username)) {
     throw new Error('Use 3 to 50 letters, digits, periods, underscores or hyphens for the username.');
@@ -14,7 +13,6 @@ function readAccountDetails({ username, email, fullName, password }) {
   if (!details.fullName || details.fullName.length > 100) {
     throw new Error('Enter a name of up to 100 characters.');
   }
-  validatePassword(password);
   return details;
 }
 

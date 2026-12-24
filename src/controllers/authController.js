@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
+const { validatePassword } = require('../config/accountValidation');
 
 // POST /api/auth/login
 exports.login = async (req, res) => {
@@ -64,6 +65,42 @@ exports.login = async (req, res) => {
       success: false,
       message: 'Internal server error',
     });
+  }
+};
+
+exports.changeOwnPassword = async (req, res, next) => {
+  const { currentPassword, newPassword } = req.body;
+  if (typeof currentPassword !== 'string' || !currentPassword) {
+    return res.status(400).json({ success: false, message: 'Enter your current password.' });
+  }
+  try {
+    validatePassword(newPassword);
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+
+  try {
+    const { rows: [account] } = await db.query(
+      "SELECT password_hash FROM users WHERE id = ? AND session_version = ? AND role = 'super_admin' AND is_active = 1",
+      [req.user.id, req.user.session_version]
+    );
+    if (!account || !await bcrypt.compare(currentPassword, account.password_hash)) {
+      return res.status(400).json({ success: false, message: 'The current password is incorrect or the session has ended.' });
+    }
+    if (await bcrypt.compare(newPassword, account.password_hash)) {
+      return res.status(400).json({ success: false, message: 'Choose a different password.' });
+    }
+    const hash = await bcrypt.hash(newPassword, 12);
+    const { rows } = await db.query(
+      "UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ? AND session_version = ? AND role = 'super_admin' AND is_active = 1",
+      [hash, req.user.id, req.user.session_version]
+    );
+    if (!rows.affectedRows) {
+      return res.status(401).json({ success: false, message: 'Session ended. Please sign in again.' });
+    }
+    res.json({ success: true, message: 'Password changed. Sign in with your new password.' });
+  } catch (err) {
+    next(err);
   }
 };
 

@@ -1,14 +1,15 @@
 const bcrypt = require('bcryptjs');
 const db = require('./db');
-const { readAccountDetails } = require('./accountValidation');
+const { readAccountDetails, validatePassword } = require('./accountValidation');
 
 async function setup() {
   const account = readAccountDetails({
     username: process.env.SUPER_ADMIN_USERNAME,
     email: process.env.SUPER_ADMIN_EMAIL,
     fullName: process.env.SUPER_ADMIN_FULL_NAME,
-    password: process.env.SUPER_ADMIN_PASSWORD,
   });
+  const password = process.env.SUPER_ADMIN_PASSWORD;
+  validatePassword(password);
   if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET) < 32 ||
       process.env.JWT_SECRET === 'naki_group_secret_jwt_token_2026_xyz') {
     throw new Error('Configure a private JWT_SECRET of at least 32 bytes before provisioning Super Admin.');
@@ -25,7 +26,7 @@ async function setup() {
     }
   }
 
-  const hash = await bcrypt.hash(account.password, 12);
+  const hash = await bcrypt.hash(password, 12);
   try {
     await db.query(
       "INSERT INTO users (username, email, full_name, password_hash, role) VALUES (?, ?, ?, ?, 'super_admin')",
